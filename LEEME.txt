@@ -1,0 +1,10 @@
+SISTEMA DE ASISTENCIA ESTUDIANTIL (SAE) - VERSIÓN MEJORADA
+
+1. Extraiga el contenido completo del archivo SAE.zip manteniendo las carpetas css/ y js/.
+2. Abra index.html en Google Chrome o cualquier navegador moderno.
+3. Inicie sesión con cualquiera de los tres perfiles disponibles:
+   - Administrador: usuario "admin" | clave "Admin2026*"
+   - Docente: usuario "docente" | clave "Docente2026*"
+   - Estudiante: usuario "diego.merelo" | clave "Est2026*"
+4. Puede registrar nuevos usuarios desde la pestaña "Registrar Cuenta" en la pantalla inicial.
+5. Para publicar en GitHub Pages, suba index.html, README.md, LEEME.txt y las carpetas css/ y js/ a la raíz de su repositorio público y active GitHub Pages en Settings > Pages.
