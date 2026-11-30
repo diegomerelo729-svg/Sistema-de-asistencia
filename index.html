@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07152b">
+  <title>SAE | Sistema de Asistencia Estudiantil</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- PANTALLA DE ACCESO (AUTENTICACIÓN) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">SAE</div>
+        <div>
+          <h1>SISTEMA DE ASISTENCIA ESTUDIANTIL</h1>
+          <p>Unidad Educativa Aguirre Abad · Control Académico</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Iniciar Sesión</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Registrar Cuenta</button>
+      </div>
+
+      <!-- Formulario Login -->
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label for="loginRole">Perfil de acceso</label>
+          <select id="loginRole" required>
+            <option value="admin">Administrador (Control total)</option>
+            <option value="docente">Docente (Registro de asistencia)</option>
+            <option value="estudiante">Estudiante (Consulta de asistencia)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="loginUser">Usuario o Cédula / ID</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="Ej. admin, doc.velasco o est.merelo">
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Contraseña</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña">
+        </div>
+        <div id="authError" class="alert alert-danger hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Ingresar al Sistema</button>
+
+        <div class="security-note">
+          <strong>Nota técnica de entorno estático (GitHub Pages):</strong> Esta aplicación opera 100 % en el navegador sin servidor backend. Las contraseñas ingresadas se procesan localmente con hash criptográfico <code>SHA-256 + Salt</code> mediante la API nativa <code>Web Crypto</code>, pero al no existir base de datos remota ni validación del lado del servidor, este acceso cumple fines de demostración académica y control de interfaz por roles.
+        </div>
+
+        <details class="demo-creds">
+          <summary>Credenciales de prueba preconfiguradas</summary>
+          <ul>
+            <li><strong>Administrador:</strong> usuario <code>admin</code> · clave <code>Admin2026*</code></li>
+            <li><strong>Docente:</strong> usuario <code>docente</code> · clave <code>Docente2026*</code></li>
+            <li><strong>Estudiante:</strong> usuario <code>diego.merelo</code> · clave <code>Est2026*</code></li>
+          </ul>
+        </details>
+      </form>
+
+      <!-- Formulario Registro de Usuario -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="form-group">
+          <label for="regName">Nombre completo</label>
+          <input id="regName" type="text" required maxlength="90" placeholder="Ej. Carlos Mendoza">
+        </div>
+        <div class="form-group">
+          <label for="regRole">Rol en la institución</label>
+          <select id="regRole" required>
+            <option value="docente">Docente</option>
+            <option value="estudiante">Estudiante</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <div class="form-group" id="regCourseGroup">
+          <label for="regCourse">Curso y Paralelo (si aplica)</label>
+          <input id="regCourse" type="text" maxlength="50" placeholder="Ej. 3.º Informática - A">
+        </div>
+        <div class="form-group">
+          <label for="regUser">Nombre de usuario</label>
+          <input id="regUser" type="text" required maxlength="40" placeholder="Ej. carlos.mendoza">
+        </div>
+        <div class="form-group">
+          <label for="regPass">Contraseña (mín. 6 caracteres)</label>
+          <input id="regPass" type="password" required minlength="6" placeholder="Cree una contraseña segura">
+        </div>
+        <div id="regMsg" class="alert hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Crear Cuenta Local</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Menú Lateral -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">SAE</div>
+        <div class="brand-text">
+          <strong>SAE ACADÉMICO</strong>
+          <span>Aguirre Abad</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-meta">
+          <strong id="userDisplayName">Usuario</strong>
+          <span id="userRoleBadge" class="role-pill">Administrador</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Panel Principal</span>
+        </button>
+        <button class="nav-item" data-view="attendance" data-roles="admin,docente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Registro de Asistencia</span>
+        </button>
+        <button class="nav-item" data-view="students" data-roles="admin,docente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Estudiantes</span>
+        </button>
+        <button class="nav-item" data-view="teachers" data-roles="admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Docentes y Usuarios</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Reportes y CSV</span>
+        </button>
+        <button class="nav-item" data-view="backup" data-roles="admin,docente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Respaldo y Datos</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="logoutBtn" class="btn btn-outline-light btn-block">
+          Cerrar Sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Abrir menú">☰</button>
+          <div>
+            <h2 id="viewTitle">Panel Principal</h2>
+            <p id="viewSubtitle">Resumen general de asistencia institucional</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-box">
+            <label for="globalDate">Fecha activa</label>
+            <input id="globalDate" type="date">
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- VISTA 1: PANEL PRINCIPAL -->
+        <section id="view-dashboard" class="view-section">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-icon blue">👥</div>
+              <div class="kpi-info">
+                <span>Total Estudiantes</span>
+                <strong id="kpiStudents">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-icon indigo">🎓</div>
+              <div class="kpi-info">
+                <span>Total Docentes</span>
+                <strong id="kpiTeachers">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-icon green">✓</div>
+              <div class="kpi-info">
+                <span>Presentes (Hoy)</span>
+                <strong id="kpiPresent">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-icon red">✕</div>
+              <div class="kpi-info">
+                <span>Ausentes (Hoy)</span>
+                <strong id="kpiAbsent">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-icon amber">⏰</div>
+              <div class="kpi-info">
+                <span>Atrasados (Hoy)</span>
+                <strong id="kpiLate">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-icon sky">📄</div>
+              <div class="kpi-info">
+                <span>Justificados (Hoy)</span>
+                <strong id="kpiJustified">0</strong>
+              </div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Estadísticas de Asistencia</h3>
+                <span id="dashRateBadge" class="badge badge-blue">0% Efectividad</span>
+              </div>
+              <div class="stats-bars" id="statsBarsContainer">
+                <div class="bar-row">
+                  <div class="bar-label"><span>Presentes</span><strong id="pctPresent">0%</strong></div>
+                  <div class="bar-track"><div id="barPresent" class="bar-fill green" style="width:0%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label"><span>Atrasados</span><strong id="pctLate">0%</strong></div>
+                  <div class="bar-track"><div id="barLate" class="bar-fill amber" style="width:0%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label"><span>Justificados</span><strong id="pctJustified">0%</strong></div>
+                  <div class="bar-track"><div id="barJustified" class="bar-fill sky" style="width:0%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label"><span>Ausentes</span><strong id="pctAbsent">0%</strong></div>
+                  <div class="bar-track"><div id="barAbsent" class="bar-fill red" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Resumen por Curso y Paralelo</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Curso / Paralelo</th>
+                      <th>Estudiantes</th>
+                      <th>Presentes</th>
+                      <th>% Asistencia</th>
+                    </tr>
+                  </thead>
+                  <tbody id="courseSummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vista específica cuando ingresa un Estudiante -->
+          <div id="studentPersonalCard" class="panel-card hidden" style="margin-top:20px">
+            <div class="panel-header">
+              <h3>Mi Historial Individual de Asistencia</h3>
+              <span id="studentPersonalRate" class="badge badge-green">100% Asistencia</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Curso y Paralelo</th>
+                    <th>Estado</th>
+                    <th>Observación</th>
+                  </tr>
+                </thead>
+                <tbody id="studentPersonalBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 2: REGISTRO DE ASISTENCIA -->
+        <section id="view-attendance" class="view-section hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <div class="filter-group">
+                <select id="attFilterCourse" class="control-input">
+                  <option value="">Todos los cursos y paralelos</option>
+                </select>
+                <input id="attSearchInput" type="search" class="control-input" placeholder="Buscar estudiante...">
+              </div>
+              <div class="action-group">
+                <button id="markAllPresentBtn" class="btn btn-soft">Marcar todos Presente</button>
+                <button id="clearDayAttBtn" class="btn btn-danger-soft">Limpiar día</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Estudiante</th>
+                    <th>Curso</th>
+                    <th>Paralelo</th>
+                    <th>Estado Actual</th>
+                    <th>Registrar Asistencia</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+              <div id="attendanceEmpty" class="empty-state hidden">No hay estudiantes registrados para este filtro.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 3: ADMINISTRACIÓN DE ESTUDIANTES -->
+        <section id="view-students" class="view-section hidden">
+          <div class="split-layout">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 id="studentFormTitle">Registrar Estudiante</h3>
+              </div>
+              <form id="studentForm">
+                <input type="hidden" id="editStudentId">
+                <div class="form-group">
+                  <label for="stuName">Nombre completo</label>
+                  <input id="stuName" type="text" required maxlength="90" placeholder="Ej. Diego Merelo">
+                </div>
+                <div class="form-group">
+                  <label for="stuCourse">Curso</label>
+                  <select id="stuCourse" required>
+                    <option value="1.º Bachillerato">1.º Bachillerato</option>
+                    <option value="2.º Bachillerato">2.º Bachillerato</option>
+                    <option value="3.º Informática" selected>3.º Informática</option>
+                    <option value="3.º Ciencias">3.º Ciencias</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="stuParallel">Paralelo</label>
+                  <select id="stuParallel" required>
+                    <option value="A">Paralelo A</option>
+                    <option value="B">Paralelo B</option>
+                    <option value="C">Paralelo C</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="stuUserLink">Usuario vinculado (opcional para consulta estudiantil)</label>
+                  <input id="stuUserLink" type="text" maxlength="40" placeholder="Ej. diego.merelo">
+                </div>
+                <div class="action-group">
+                  <button type="submit" id="saveStudentBtn" class="btn btn-primary">Guardar Estudiante</button>
+                  <button type="button" id="cancelEditStudentBtn" class="btn btn-soft hidden">Cancelar</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="toolbar">
+                <h3>Nómina de Estudiantes</h3>
+                <div class="filter-group">
+                  <select id="stuFilterCourse" class="control-input">
+                    <option value="">Todos los cursos</option>
+                  </select>
+                  <input id="stuSearchInput" type="search" class="control-input" placeholder="Buscar por nombre...">
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Estudiante</th>
+                      <th>Curso</th>
+                      <th>Paralelo</th>
+                      <th>Usuario</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentsTableBody"></tbody>
+                </table>
+                <div id="studentsEmpty" class="empty-state hidden">Todavía no hay estudiantes registrados.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 4: DOCENTES Y USUARIOS (SOLO ADMIN) -->
+        <section id="view-teachers" class="view-section hidden">
+          <div class="split-layout">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Registrar Docente / Usuario</h3>
+              </div>
+              <form id="teacherForm">
+                <div class="form-group">
+                  <label for="tchName">Nombre completo del docente</label>
+                  <input id="tchName" type="text" required maxlength="90" placeholder="Ej. Msc. Jhony Velasco">
+                </div>
+                <div class="form-group">
+                  <label for="tchSubject">Asignatura / Área</label>
+                  <input id="tchSubject" type="text" required maxlength="70" placeholder="Ej. Aplicaciones Ofimáticas">
+                </div>
+                <div class="form-group">
+                  <label for="tchCourse">Curso asignado</label>
+                  <input id="tchCourse" type="text" required maxlength="50" placeholder="Ej. 3.º Informática - A">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Registrar Docente</button>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Planta Docente Registrada</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Docente</th>
+                      <th>Asignatura</th>
+                      <th>Curso Asignado</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="teachersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 5: REPORTES Y EXPORTACIÓN CSV -->
+        <section id="view-reports" class="view-section hidden">
+          <div class="panel-card">
+            <div class="toolbar">
+              <div class="filter-group">
+                <select id="repPeriod" class="control-input">
+                  <option value="daily">Reporte Diario (Fecha activa)</option>
+                  <option value="weekly">Reporte Semanal (Últimos 7 días)</option>
+                  <option value="monthly">Reporte Mensual (Mes de fecha activa)</option>
+                  <option value="all">Historial Completo</option>
+                </select>
+                <select id="repCourse" class="control-input">
+                  <option value="">Todos los cursos y paralelos</option>
+                </select>
+              </div>
+              <div class="action-group">
+                <button id="exportReportCsvBtn" class="btn btn-primary">⇩ Exportar Reporte CSV</button>
+                <button id="exportSummaryCsvBtn" class="btn btn-soft">⇩ Exportar Porcentajes CSV</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid kpi-compact" style="margin-bottom:18px">
+              <article class="kpi-card">
+                <div class="kpi-info"><span>Registros Evaluados</span><strong id="repTotalRec">0</strong></div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-info"><span>Presentes</span><strong id="repPres" class="text-green">0</strong></div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-info"><span>Atrasados</span><strong id="repLate" class="text-amber">0</strong></div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-info"><span>Justificados</span><strong id="repJust" class="text-sky">0</strong></div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-info"><span>Ausentes</span><strong id="repAbs" class="text-red">0</strong></div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-info"><span>% Asistencia Global</span><strong id="repPct" class="text-blue">0%</strong></div>
+              </article>
+            </div>
+
+            <h4 class="section-sub">Porcentaje de Asistencia por Estudiante</h4>
+            <div class="table-responsive" style="margin-bottom:22px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Estudiante</th>
+                    <th>Curso y Paralelo</th>
+                    <th>Presentes</th>
+                    <th>Atrasos</th>
+                    <th>Justificados</th>
+                    <th>Ausentes</th>
+                    <th>% Asistencia</th>
+                  </tr>
+                </thead>
+                <tbody id="reportSummaryBody"></tbody>
+              </table>
+            </div>
+
+            <h4 class="section-sub">Detalle Cronológico de Registros</h4>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Estudiante</th>
+                    <th>Curso</th>
+                    <th>Paralelo</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="reportDetailBody"></tbody>
+              </table>
+              <div id="reportEmpty" class="empty-state hidden">No existen registros de asistencia en el período seleccionado.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA 6: RESPALDO Y DATOS -->
+        <section id="view-backup" class="view-section hidden">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Copias de Seguridad y Restauración</h3>
+            </div>
+            <p class="muted-text">
+              Los registros se almacenan localmente en el navegador (<code>localStorage</code>) para permitir el funcionamiento sin internet y la publicación gratuita en GitHub Pages. Descargue respaldos periódicos en JSON o CSV.
+            </p>
+            <div class="action-group" style="margin-top:16px">
+              <button id="downloadJsonBtn" class="btn btn-primary">Descargar Respaldo Completo (.JSON)</button>
+              <label class="btn btn-soft file-label">
+                Restaurar desde Respaldo (.JSON)
+                <input id="restoreJsonInput" type="file" accept=".json" hidden>
+              </label>
+              <button id="resetDemoBtn" class="btn btn-danger-soft">Restaurar Datos de Demostración</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
